@@ -1,0 +1,101 @@
+name: Build SPTM Lab IPA (fallback runner)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ipa-alt
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    env:
+      SRC_URL: https://aka.doubaocdn.com/s/NgfEC6c5zP
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Fetch source archive
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o src.zip "$SRC_URL"
+          ls -lh src.zip
+          unzip -q src.zip
+          test -d SPTM-Lab
+
+      - name: Install shared scheme
+        run: |
+          set -euo pipefail
+          mkdir -p SPTM-Lab/demo/Demo.xcodeproj/xcshareddata/xcschemes
+          python3 - <<'PY'
+          import re, base64
+          text = open('.github/workflows/build.yml', encoding='utf-8').read()
+          m = re.search(r"echo '([A-Za-z0-9+/=]+)' \| base64 -d", text)
+          assert m, "scheme block not found"
+          open('SPTM-Lab/demo/Demo.xcodeproj/xcshareddata/xcschemes/SPTMLab.xcscheme','wb').write(base64.b64decode(m.group(1)))
+          PY
+
+      - name: Build SPTMLab
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cd SPTM-Lab
+          xcodebuild -project demo/Demo.xcodeproj -scheme SPTMLab \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=17.0 CODE_SIGNING_ALLOWED=NO clean build 2>&1 | tee ../build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Package unsigned IPA
+        if: steps.build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p Payload
+          cp -R SPTM-Lab/build/Build/Products/Release-iphoneos/SPTMLab.app Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload SPTMLab.ipa
+          ls -lh SPTMLab.ipa
+
+      - name: Publish release asset
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=latest-ipa
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "SPTM Lab unsigned IPA" --notes "Unsigned SPTMLab.ipa built by GitHub Actions"
+          cp SPTMLab.ipa SPTMLab-alt.ipa
+          gh release upload "$tag" SPTMLab-alt.ipa --clobber
+
+      - name: Record fallback CI status
+        if: always()
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+          JOB_STATUS: ${{ job.status }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime, json, os
+          tail = ""
+          if os.path.exists("build.log"):
+              tail = open("build.log", encoding="utf-8", errors="replace").read()[-6000:]
+          ipa = os.path.getsize("SPTMLab.ipa") if os.path.exists("SPTMLab.ipa") else 0
+          data = {"job": os.environ.get("JOB_STATUS"), "outcome": os.environ.get("OUTCOME", "unknown"), "sha": os.environ.get("GITHUB_SHA"), "at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "ipa_bytes": ipa, "tail": tail}
+          json.dump(data, open("ci-status-alt.json", "w"), ensure_ascii=False, indent=1)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-status-alt.json
+          git commit -m "ci: record fallback build status [skip ci]" || true
+          git push || true
