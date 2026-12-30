@@ -1,0 +1,108 @@
+name: Build SPTM Lab IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      SRC_URL: https://aka.doubaocdn.com/s/HSEgiymSdq
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Fetch source archive
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o src.zip "$SRC_URL"
+          ls -lh src.zip
+          unzip -q src.zip
+          test -d SPTM-Lab
+
+      - name: Install shared scheme
+        run: |
+          set -euo pipefail
+          mkdir -p SPTM-Lab/demo/Demo.xcodeproj/xcshareddata/xcschemes
+          echo 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPFNjaGVtZQogICBMYXN0VXBncmFkZVZlcnNpb24gPSAiMjYwMCIKICAgdmVyc2lvbiA9ICIxLjciPgogICA8QnVpbGRBY3Rpb24KICAgICAgcGFyYWxsZWxpemVCdWlsZGFibGVzID0gIllFUyIKICAgICAgYnVpbGRJbXBsaWNpdERlcGVuZGVuY2llcyA9ICJZRVMiPgogICAgICA8QnVpbGRBY3Rpb25FbnRyaWVzPgogICAgICAgICA8QnVpbGRBY3Rpb25FbnRyeQogICAgICAgICAgICBidWlsZEZvclRlc3RpbmcgPSAiWUVTIgogICAgICAgICAgICBidWlsZEZvclJ1bm5pbmcgPSAiWUVTIgogICAgICAgICAgICBidWlsZEZvclByb2ZpbGluZyA9ICJZRVMiCiAgICAgICAgICAgIGJ1aWxkRm9yQXJjaGl2aW5nID0gIllFUyIKICAgICAgICAgICAgYnVpbGRGb3JBbmFseXppbmcgPSAiWUVTIj4KICAgICAgICAgICAgPEJ1aWxkYWJsZVJlZmVyZW5jZQogICAgICAgICAgICAgICBCdWlsZGFibGVJZGVudGlmaWVyID0gInByaW1hcnkiCiAgICAgICAgICAgICAgIEJsdWVwcmludElkZW50aWZpZXIgPSAiQTUwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIgogICAgICAgICAgICAgICBCdWlsZGFibGVOYW1lID0gIlNQVE1MYWIuYXBwIgogICAgICAgICAgICAgICBCbHVlcHJpbnROYW1lID0gIlNQVE1MYWIiCiAgICAgICAgICAgICAgIFJlZmVyZW5jZWRDb250YWluZXIgPSAiY29udGFpbmVyOkRlbW8ueGNvZGVwcm9qIj4KICAgICAgICAgICAgPC9CdWlsZGFibGVSZWZlcmVuY2U+CiAgICAgICAgIDwvQnVpbGRBY3Rpb25FbnRyeT4KICAgICAgPC9CdWlsZEFjdGlvbkVudHJpZXM+CiAgIDwvQnVpbGRBY3Rpb24+CiAgIDxUZXN0QWN0aW9uCiAgICAgIGJ1aWxkQ29uZmlndXJhdGlvbiA9ICJEZWJ1ZyIKICAgICAgc2VsZWN0ZWREZWJ1Z2dlcklkZW50aWZpZXIgPSAiWGNvZGUuRGVidWdnZXJGb3VuZGF0aW9uLkRlYnVnZ2VyLkxMREIiCiAgICAgIHNlbGVjdGVkTGF1bmNoZXJJZGVudGlmaWVyID0gIlhjb2RlLkRlYnVnZ2VyRm91bmRhdGlvbi5MYXVuY2hlci5MTERCIgogICAgICBzaG91bGRVc2VMYXVuY2hTY2hlbWVBcmdzRW52ID0gIllFUyI+CiAgIDwvVGVzdEFjdGlvbj4KICAgPExhdW5jaEFjdGlvbgogICAgICBidWlsZENvbmZpZ3VyYXRpb24gPSAiRGVidWciCiAgICAgIHNlbGVjdGVkRGVidWdnZXJJZGVudGlmaWVyID0gIlhjb2RlLkRlYnVnZ2VyRm91bmRhdGlvbi5EZWJ1Z2dlci5MTERCIgogICAgICBzZWxlY3RlZExhdW5jaGVySWRlbnRpZmllciA9ICJYY29kZS5EZWJ1Z2dlckZvdW5kYXRpb24uTGF1bmNoZXIuTExEQiIKICAgICAgbGF1bmNoU3R5bGUgPSAiMCIKICAgICAgdXNlQ3VzdG9tV29ya2luZ0RpcmVjdG9yeSA9ICJOTyIKICAgICAgaWdub3Jlc1BlcnNpc3RlbnRTdGF0ZU9uTGF1bmNoID0gIk5PIgogICAgICBkZWJ1Z0RvY3VtZW50VmVyc2lvbmluZyA9ICJZRVMiCiAgICAgIGRlYnVnU2VydmljZUV4dGVuc2lvbiA9ICJpbnRlcm5hbCIKICAgICAgYWxsb3dMb2NhdGlvblNpbXVsYXRpb24gPSAiWUVTIj4KICAgICAgPEJ1aWxkYWJsZVByb2R1Y3RSdW5uYWJsZQogICAgICAgICBydW5uYWJsZURlYnVnZ2luZ01vZGUgPSAiMCI+CiAgICAgICAgIDxCdWlsZGFibGVSZWZlcmVuY2UKICAgICAgICAgICAgQnVpbGRhYmxlSWRlbnRpZmllciA9ICJwcmltYXJ5IgogICAgICAgICAgICBCbHVlcHJpbnRJZGVudGlmaWVyID0gIkE1MDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIKICAgICAgICAgICAgQnVpbGRhYmxlTmFtZSA9ICJTUFRNTGFiLmFwcCIKICAgICAgICAgICAgQmx1ZXByaW50TmFtZSA9ICJTUFRNTGFiIgogICAgICAgICAgICBSZWZlcmVuY2VkQ29udGFpbmVyID0gImNvbnRhaW5lcjpEZW1vLnhjb2RlcHJvaiI+CiAgICAgICAgIDwvQnVpbGRhYmxlUmVmZXJlbmNlPgogICAgICA8L0J1aWxkYWJsZVByb2R1Y3RSdW5uYWJsZT4KICAgPC9MYXVuY2hBY3Rpb24+CiAgIDxQcm9maWxlQWN0aW9uCiAgICAgIGJ1aWxkQ29uZmlndXJhdGlvbiA9ICJSZWxlYXNlIgogICAgICBzaG91bGRVc2VMYXVuY2hTY2hlbWVBcmdzRW52ID0gIllFUyIKICAgICAgc2F2ZWRUb29sSWRlbnRpZmllciA9ICIiCiAgICAgIHVzZUN1c3RvbVdvcmtpbmdEaXJlY3RvcnkgPSAiTk8iCiAgICAgIGRlYnVnRG9jdW1lbnRWZXJzaW9uaW5nID0gIllFUyI+CiAgICAgIDxCdWlsZGFibGVQcm9kdWN0UnVubmFibGUKICAgICAgICAgcnVubmFibGVEZWJ1Z2dpbmdNb2RlID0gIjAiPgogICAgICAgICA8QnVpbGRhYmxlUmVmZXJlbmNlCiAgICAgICAgICAgIEJ1aWxkYWJsZUlkZW50aWZpZXIgPSAicHJpbWFyeSIKICAgICAgICAgICAgQmx1ZXByaW50SWRlbnRpZmllciA9ICJBNTAwMDAwMDAwMDAwMDAwMDAwMDAwMDEiCiAgICAgICAgICAgIEJ1aWxkYWJsZU5hbWUgPSAiU1BUTUxhYi5hcHAiCiAgICAgICAgICAgIEJsdWVwcmludE5hbWUgPSAiU1BUTUxhYiIKICAgICAgICAgICAgUmVmZXJlbmNlZENvbnRhaW5lciA9ICJjb250YWluZXI6RGVtby54Y29kZXByb2oiPgogICAgICAgICA8L0J1aWxkYWJsZVJlZmVyZW5jZT4KICAgICAgPC9CdWlsZGFibGVQcm9kdWN0UnVubmFibGU+CiAgIDwvUHJvZmlsZUFjdGlvbj4KICAgPEFuYWx5emVBY3Rpb24KICAgICAgYnVpbGRDb25maWd1cmF0aW9uID0gIkRlYnVnIj4KICAgPC9BbmFseXplQWN0aW9uPgogICA8QXJjaGl2ZUFjdGlvbgogICAgICBidWlsZENvbmZpZ3VyYXRpb24gPSAiUmVsZWFzZSIKICAgICAgcmV2ZWFsQXJjaGl2ZUluT3JnYW5pemVyID0gIllFUyI+CiAgIDwvQXJjaGl2ZUFjdGlvbj4KPC9TY2hlbWU+Cg==' | base64 -d > SPTM-Lab/demo/Demo.xcodeproj/xcshareddata/xcschemes/SPTMLab.xcscheme
+
+      - name: Build SPTMLab
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cd SPTM-Lab
+          xcodebuild -project demo/Demo.xcodeproj -scheme SPTMLab \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO clean build 2>&1 | tee ../build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Package unsigned IPA
+        if: steps.build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p Payload
+          cp -R SPTM-Lab/build/Build/Products/Release-iphoneos/SPTMLab.app Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload SPTMLab.ipa
+          ls -lh SPTMLab.ipa
+
+      - name: Upload artifact
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SPTMLab-unsigned
+          path: SPTMLab.ipa
+          if-no-files-found: error
+
+      - name: Publish release asset
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=latest-ipa
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "SPTM Lab unsigned IPA" --notes "Unsigned SPTMLab.ipa built by GitHub Actions"
+          gh release upload "$tag" SPTMLab.ipa --clobber
+
+      - name: Record CI status
+        if: always()
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+          JOB_STATUS: ${{ job.status }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (gh release view latest-ipa --json assets > release.json 2>/dev/null) || echo '{"assets":[]}' > release.json
+          python3 - <<'PY'
+          import datetime, json, os
+          tail = ""
+          if os.path.exists("build.log"):
+              tail = open("build.log", encoding="utf-8", errors="replace").read()[-6000:]
+          try:
+              rel = json.load(open("release.json"))
+          except Exception:
+              rel = {}
+          assets = [a.get("name") for a in rel.get("assets", [])]
+          ipa = os.path.getsize("SPTMLab.ipa") if os.path.exists("SPTMLab.ipa") else 0
+          data = {"job": os.environ.get("JOB_STATUS"), "outcome": os.environ.get("OUTCOME", "unknown"), "sha": os.environ.get("GITHUB_SHA"), "at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "ipa_bytes": ipa, "release_assets": assets, "tail": tail}
+          json.dump(data, open("ci-status.json", "w"), ensure_ascii=False, indent=1)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-status.json
+          git commit -m "ci: record build status [skip ci]" || true
+          git push || true
