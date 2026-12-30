@@ -4,4 +4,4 @@ Public build mirror: pushes to `main` build `SPTMLab.ipa` on the `xcode-27` host
 
 - Release: https://github.com/qwe123-qwe-arch/sptm-lab-pub/releases/tag/latest-ipa
 - Unsigned IPA — sign it yourself before installing on device.
-- Source archive: SPTM-Lab v4 (clone-diagnostics; bundled sptm.im4p)
+- Source archive: SPTM-Lab v4 (clone diagnostics + bundled sptm.im4p)
